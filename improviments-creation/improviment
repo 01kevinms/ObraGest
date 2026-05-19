@@ -1,0 +1,4 @@
+<!-- update create item for variant to be KG or MM, CM, M -->
+update names ids in database ex:stockId, itemId
+update ccreate user req.user.companyId dont return id if create company and token is old
+update the ALERT service to show only items with low stock, and not all items

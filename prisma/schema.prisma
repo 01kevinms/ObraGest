@@ -1,0 +1,246 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                   String           @id @default(uuid())
+  email                String           @unique
+  name                 String
+  password             String
+  createdAt            DateTime         @default(now())
+  refreshToken         String?
+  
+  ownedCompanies       Company[]
+  memberShips          CompanyMembers[]
+  approvedStockRequest RequestStock[]   @relation("approver")
+  requestStockRequest  RequestStock[]   @relation("requester")
+  movimentStock        Stock[]
+  activity   Activity[]
+  notifactions         Notification[]
+}
+
+model Company {
+  id          String           @id @default(uuid())
+  name        String
+  description String?
+  cnpj        String?          @unique
+  adminId     String
+  createdAt   DateTime         @default(now())
+  admin       User             @relation(fields: [adminId], references: [id], onDelete: Cascade)
+  activity   Activity[]
+  members     CompanyMembers[]
+  notifications    Notification[]
+  itens           Item[]
+  stocks         Stock[]
+  locations       Location[]
+  requestes       RequestStock[]
+}
+
+model CompanyMembers {
+  id        String   @id @default(uuid())
+  userId    String
+  companyId String
+  role      Role     @default(REQUESTER)
+  joinedAt  DateTime @default(now())
+  company   Company  @relation(fields: [companyId], references: [id], onDelete: Cascade)
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([companyId, userId])
+}
+
+model RequestStock {
+  id          String        @id @default(nanoid())
+  description String
+  quantity    Float
+  status      RequestStatus @default(PENDING)
+  rejectionReason      RequestRejectionReason?
+  requesterId String
+  itemId      String
+  companyId     String
+  company      Company @relation(fields: [companyId],references: [id])
+  item    Item     @relation(fields: [itemId],references: [id])
+  approverId  String?
+  createdAt   DateTime      @default(now())
+ 
+  approver    User?         @relation("approver", fields: [approverId], references: [id], onDelete: Cascade)
+  requester   User          @relation("requester", fields: [requesterId], references: [id], onDelete: Cascade)
+  activity     Activity[]
+}
+
+model Item {
+  id       String   @id @default(ulid())
+  name      String
+  codigo       String @unique
+  status     Boolean
+  variant    String?
+  unit         String
+  category    ItemCategory
+  companyId     String
+  company      Company @relation(fields: [companyId],references: [id])
+  request     RequestStock[]
+  stock       Stock[]
+  activity     Activity[]
+
+  createdAt    DateTime @default(now())
+}
+
+model Stock {
+  id         String    @id   @default(uuid())
+  quantity   Float
+
+  type        StockMovementType
+  origin      StockMovementSource
+
+  referenceType    ActivityReferenceType?
+  referenceId  String?
+  itemId      String
+  userId      String
+  locationId  String?
+  companyId     String
+
+  company      Company @relation(fields: [companyId],references: [id])
+  item       Item  @relation(fields: [itemId],references: [id],onDelete: Cascade)
+  user       User  @relation(fields: [userId],references: [id])
+  location   Location? @relation(fields: [locationId],references: [id])
+  activity   Activity[]
+
+  createdAt  DateTime @default(now())
+}
+
+model Location {
+  id      String @id @default(uuid())
+  name     String
+  description  String
+  companyId     String
+
+  company      Company @relation(fields: [companyId],references: [id])
+  stocks      Stock[]
+
+  createdAt    DateTime @default(now())
+}
+
+model Activity {
+  id               String  @id  @default(uuid())
+  type             ActivityType
+  metadata         Json?
+  companyId        String
+  userId           String
+  itemId           String?
+  requestId        String?
+  stockId          String?
+  referenceType    ActivityReferenceType?
+  referenceId      String?
+
+  
+  notifications    Notification[]
+  
+  company          Company @relation(fields: [companyId],references: [id])
+  user             User  @relation(fields: [userId],references: [id])
+  item             Item?  @relation(fields: [itemId],references: [id])
+  stock            Stock?   @relation(fields: [stockId],references: [id])
+  request          RequestStock?  @relation(fields: [requestId],references: [id])
+
+  createdAt        DateTime @default(now())
+}
+
+model Notification {
+  id           String @id  @default(uuid())
+  type         ActivityType
+  message      String?
+  level        ActivityLevel
+
+  companyId    String
+  activityId   String
+  userId       String
+  company      Company @relation(fields: [companyId], references: [id])
+  activity     Activity  @relation(fields: [activityId],references: [id])
+  user         User @relation(fields: [userId],references: [id])
+
+  read         Boolean  @default(false)
+  readAt       DateTime?
+  createdAt    DateTime @default(now())
+}
+
+enum Role {
+  ADMIN
+  APPROVER
+  STOCK
+  REQUESTER
+}
+enum RequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum RequestRejectionReason {
+  OUT_OF_STOCK
+  OTHER
+}
+
+enum StockMovementType {
+  IN
+  OUT
+  ADJUSTMENT
+}
+
+enum StockMovementSource {
+  PURCHASE
+  REQUEST
+  TRANSFER
+  MANUAL
+}
+
+enum ItemCategory {
+  STRUCTURE
+  BLOCK
+  HYDRAULIC
+  ELECTRICAL
+  FRAMES
+  COATING
+  COVERAGE
+  METAL
+  CERAMIC
+  EPI
+  FINISHING
+}
+
+enum ActivityType {
+  LOW_STOCK
+  OUT_OF_STOCK
+  REQUEST_CREATED
+  REQUEST_APPROVED
+  REQUEST_REJECTED
+  STOCK_UPDATED
+}
+
+enum ActivityLevel {
+  INFO
+  WARNING
+  CRITICAL
+}
+
+enum ActivityReferenceType {
+  REQUEST
+  STOCK
+  ITEM
+}
+
+enum ItemVariant {
+ KILOGRAM
+ UNIT
+ BUCKET
+ LITER
+ SAC
+ METER_SQUARE
+ METER_CUBIC
+ MINIMETER
+ CENTIMETER
+ METER
+ INCH
+}

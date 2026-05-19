@@ -1,0 +1,8 @@
+//   function lastDaysSafe(date,days){
+//       const now = new Date()
+//       const pastUTC = new Date(now.getFullYear(), now.getMonth(), now.getDate() - days)
+//       return date.filter(item => item.type && new Date(item.createdAt) >= pastUTC )
+      
+//     }
+    
+//    const filtered = lastDaysSafe(outputs,7)
