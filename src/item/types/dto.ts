@@ -1,8 +1,12 @@
 
-import { IsBoolean, IsString } from "class-validator"
+import {  IsBoolean, IsNumber, IsObject, IsString } from "class-validator"
 
-import { StockMovementType, StockMovementSource, ItemCategory } from "@prisma/client"
+import {ItemCategory } from "@prisma/client"
 
+class stockDto{
+    @IsNumber()
+    quantity!:number
+}
 export class ItemDTO{
     @IsString()
     name!:string
@@ -14,19 +18,21 @@ export class ItemDTO{
     variant!:string
 
     @IsString()
-    codigo!:string
-
-    @IsString()
-    unit!:string
+    unit!: string
 
     @IsString()
     category!:ItemCategory
 
-    stock!: Stock[]
+    @IsObject()
+    stock!: stockDto
 }
 
-interface Stock{
- quantity:number
- type:StockMovementType
- origin: StockMovementSource
+export interface StockItem {
+  id: string;
+  name: string;
+  codigo: string;
+  category: ItemCategory;
+  unit: string;
+  status: boolean;
+  stockActual: number;
 }

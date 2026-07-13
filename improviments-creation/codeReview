@@ -6,3 +6,95 @@
 //     }
     
 //    const filtered = lastDaysSafe(outputs,7)
+
+//   async loginUser(data:loginDTO){
+//          const user = await this.prisma.user.findUnique({
+//             where:{
+//                 email:data.email
+//             },
+//             include:{memberShips:{select:{companyId:true}}}
+//         })
+//         if(!user) throw new BadRequestException("User not found")
+//             const passwordMatch = await bcrypt.compare(data.password, user.password)
+//             if(!passwordMatch) throw new BadRequestException()
+//       const companyCount = user.memberShips.length;
+       
+//        const payload = {
+//                 sub: user.id,
+//                 email: user.email,
+//                 companyId: null // força seleção
+//             };
+
+//             const accessToken = await this.jwtservice.signAsync(payload);
+//             const refreshToken = await this.jwtservice.signAsync(payload,{
+//                 secret:jwtConstant.refreshSecret,
+//                 expiresIn:"7d"
+//             });
+
+//             const hashed = await bcrypt.hash(refreshToken,10)
+//             await this.prisma.user.update({
+//                 where:{ id:user.id},
+//                 data:{ refreshToken:hashed}
+//             })
+
+//             return {
+//                 accessToken,
+//                 refreshToken,
+//                 requiresCompanySelection: true,
+//                 companies: user.memberShips.map(m => m.companyId)
+//             }; 
+        // if (companyCount === 0) {
+        //     const payload = {
+        //         sub: user.id,
+        //         email: user.email,
+        //         companyId: null
+        //     };
+
+        //     const accessToken = await this.jwtservice.signAsync(payload);
+        //     const refreshToken = await this.jwtservice.signAsync(payload, {
+        //         expiresIn: "7d"
+        //     });
+
+        //     return { accessToken, refreshToken };
+        // }
+        // else if(companyCount === 1) { // 🔹 caso 1 empresa
+        //     const companyId = user.memberShips[0].companyId;
+        //     const payload = {
+        //         sub: user.id,
+        //         email: user.email,
+        //         companyId
+        //     };
+        //     const accessToken = await this.jwtservice.signAsync(payload);
+        //     const refreshToken = await this.jwtservice.signAsync(payload, {
+        //         expiresIn: "7d"
+        //     });
+
+        //     return { accessToken, refreshToken };
+        // }else{ // 🔹 caso múltiplas empresas
+        //     const payload = {
+        //         sub: user.id,
+        //         email: user.email,
+        //         companyId: null // força seleção
+        //     };
+
+        //     const accessToken = await this.jwtservice.signAsync(payload);
+        //     const refreshToken = await this.jwtservice.signAsync(payload,{
+        //         secret:jwtConstant.refreshSecret,
+        //         expiresIn:"7d"
+        //     });
+
+        //     const hashed = await bcrypt.hash(refreshToken,10)
+        //     await this.prisma.user.update({
+        //         where:{ id:user.id},
+        //         data:{ refreshToken:hashed}
+        //     })
+
+        //     return {
+        //         accessToken,
+        //         refreshToken,
+        //         requiresCompanySelection: true,
+        //         companies: user.memberShips.map(m => m.companyId)
+        //     };
+        // }
+            
+    

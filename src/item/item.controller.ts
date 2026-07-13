@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
 import { ItemService } from './item.service';
 import { AuthGuard } from '@/auth/auth.guard';
 import { ItemDTO } from './types/dto';
@@ -9,9 +9,10 @@ export class ItemController {
     constructor(private service:ItemService){}
 
 @Get()
-async getItems(){
-return this.service.getItems()
+async getItems(@Request() req,@Query('q') q:string){
+return this.service.getItems(req.user.companyId,q)
 }
+
 
 @Post('create/:companyId')
 async createItems(@Param('companyId') companyId:string,@Request() req,@Body() data:ItemDTO){

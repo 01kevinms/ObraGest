@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, Param, Post, Put, Request, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, Put, Query, Request, UseGuards } from '@nestjs/common';
 import { RequestService } from './request.service';
 import { RequestDTO } from './dtos/dto';
 import { AuthGuard } from '@/auth/auth.guard';
@@ -8,9 +8,16 @@ import { AuthGuard } from '@/auth/auth.guard';
 export class RequestController {
     constructor(private service:RequestService){}
 
+
+
 @Get()
-async getAllRequests(){
-    return this.service.getAllRequests()
+async findAll(
+ @Query("search")search?: string,
+ @Query("status")status?: string,
+ @Query("period")period?: string,
+ @Query("startDate")startDate?: string,
+ @Query("endDate")endDate?: string ){
+    return this.service.findALL(status,period,search,startDate,endDate)
 }
 
 @Post('create/:companyId')

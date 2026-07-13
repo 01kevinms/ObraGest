@@ -43,94 +43,126 @@ export class AuthService {
         if(!user) throw new BadRequestException("User not found")
             const passwordMatch = await bcrypt.compare(data.password, user.password)
             if(!passwordMatch) throw new BadRequestException()
-      const companyCount = user.memberShips.length;
-        // 🔹 caso 0 empresas
-        
-        if (companyCount === 0) {
-            const payload = {
+        const companyCount = user.memberShips.length
+      if(companyCount === 0){
+ const payload = {
                 sub: user.id,
                 email: user.email,
-                companyId: null
+                companyId:null
             };
-
-            const accessToken = await this.jwtservice.signAsync(payload);
-            const refreshToken = await this.jwtservice.signAsync(payload, {
-                expiresIn: "7d"
+              const accessToken = await this.jwtservice.signAsync(payload);
+            const refreshToken = await this.jwtservice.signAsync(payload,{
+                secret:jwtConstant.secret,
+                expiresIn:"7d"
             });
 
-            return { accessToken, refreshToken };
-        }
-        else if(companyCount === 1) { // 🔹 caso 1 empresa
-            const companyId = user.memberShips[0].companyId;
-            const payload = {
-                sub: user.id,
-                email: user.email,
-                companyId
-            };
-            const accessToken = await this.jwtservice.signAsync(payload);
-            const refreshToken = await this.jwtservice.signAsync(payload, {
-                expiresIn: "7d"
-            });
-
-            return { accessToken, refreshToken };
-        }else{ // 🔹 caso múltiplas empresas
-            const payload = {
-                sub: user.id,
-                email: user.email,
-                companyId: null // força seleção
-            };
-
-            const accessToken = await this.jwtservice.signAsync(payload);
+            const hashed = await bcrypt.hash(refreshToken,10)
+            await this.prisma.user.update({
+                where:{ id:user.id},
+                data:{ refreshToken:hashed}
+            })
 
             return {
                 accessToken,
-                requiresCompanySelection: true,
-                companies: user.memberShips.map(m => m.companyId)
+                refreshToken
+            }; 
+    }
+    if (companyCount === 1) {
+          const companyId = user.memberShips[0].companyId
+       const payload = {
+                sub: user.id,
+                email: user.email,
+                companyId:companyId
             };
-        }
+              const accessToken = await this.jwtservice.signAsync(payload);
+            const refreshToken = await this.jwtservice.signAsync(payload,{
+                secret:jwtConstant.secret,
+                expiresIn:"7d"
+            });
+
+            const hashed = await bcrypt.hash(refreshToken,10)
+            await this.prisma.user.update({
+                where:{ id:user.id},
+                data:{ refreshToken:hashed}
+            })
+
+            return {
+                accessToken,
+                refreshToken
+            }; 
+    } else {
+   
+       const payload = {
+                sub: user.id,
+                email: user.email,
+                companyId:null
+            };
+
+            const accessToken = await this.jwtservice.signAsync(payload);
+            const refreshToken = await this.jwtservice.signAsync(payload,{
+                secret:jwtConstant.secret,
+                expiresIn:"7d"
+            });
+
+            const hashed = await bcrypt.hash(refreshToken,10)
+            await this.prisma.user.update({
+                where:{ id:user.id},
+                data:{ refreshToken:hashed}
+            })
+
+            return {
+                accessToken,
+                refreshToken,
+                requiresCompanySelection: true,
+                companies: user.memberShips.map(m=>m.companyId)
+            }; 
+          
+    }
             
     }
 
-async refreshToken(refresh:string){
-try {
-    const Payload = await this.jwtservice.verifyAsync(refresh,{
+    async refreshToken(refresh:string){
+    try {
+    const PayloadVerify = await this.jwtservice.verifyAsync(refresh,{
         secret:jwtConstant.secret
     })
+
     const user = await this.prisma.user.findUnique({
-        where:{id:Payload.id}
+        where:{id:PayloadVerify.sub},
+        include:{memberShips:{select:{companyId:true}}}
     })
     if(!user || !user.refreshToken) throw new ForbiddenException()
 
     const tokenMatch = await bcrypt.compare(refresh,user.refreshToken)
     if(!tokenMatch) throw new ForbiddenException()
-
-    const newAccessToken = await this.jwtservice.signAsync(
-        {
-        id:user.id,
-        email:user.email
-    },
-    {
-        expiresIn:"2m"
-    }
-)
-    const newRefreshToken = await this.jwtservice.signAsync({
-        id:user.id,
-        email:user.email
-    },{
+        const companyId = user.memberShips[0].companyId
+const payload = {
+    sub: user.id,
+    email: user.email,
+    name:user.name,
+    companyId
+}
+    const newAccessToken = await this.jwtservice.signAsync(payload)
+    const newRefreshToken = await this.jwtservice.signAsync(payload,{
+        secret:jwtConstant.secret,
         expiresIn:"7d"
-    })
+
+    }
+    )
     const hashed = await bcrypt.hash(newRefreshToken,10)
     await this.prisma.user.update({
         where:{id:user.id},
         data:{refreshToken:hashed}
     })
+
     return {
         accessToken:newAccessToken,
         refreshToken:newRefreshToken
     }
-} catch {
-     throw new ForbiddenException()
-}
-}
+    } catch (error){
+    console.log("Refresh error:", error)
+        throw new ForbiddenException()
+    }
+    }
 
 }

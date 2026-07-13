@@ -22,5 +22,4 @@ async RegisterUser(@Body() data:registerDTO){
 async refreshToken(@Body() data:{refreshToken:string}){
     return this.service.refreshToken(data.refreshToken)
 }
-
 }

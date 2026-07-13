@@ -1,38 +1,53 @@
 import { CanActivate, ExecutionContext, Injectable, UnauthorizedException } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { jwtConstant } from './constant';
+import { GqlExecutionContext } from '@nestjs/graphql';
 
 @Injectable()
-export class AuthGuard implements CanActivate{
-    constructor(private jwtservice:JwtService){}
+export class AuthGuard implements CanActivate {
+  constructor(private jwtservice: JwtService) {}
 
-async canActivate(context: ExecutionContext):Promise< boolean> {
-    // acesso ao request
-    const request = context.switchToHttp().getRequest()
+  protected getRequest(context: ExecutionContext) {
+    return context.switchToHttp().getRequest();
+  }
 
-    // extrair o token do header
+  async canActivate(context: ExecutionContext): Promise<boolean> {
+    const request = this.getRequest(context);
+
     const token = this.extractTokenFromHeader(request);
-    if(!token){
-        throw new UnauthorizedException('Unauthorized');
-    }
-    try {
-        // verificar se o token é válido
-        const payload = await this.jwtservice.verifyAsync(token,{
-            // secret para validar o token
-            secret:jwtConstant.secret
-        })
 
-        // anexar o payload ao request
-        request['user'] = payload;
-    } catch (error) {
-        throw new UnauthorizedException('Unauthorized');
+    if (!token) {
+      throw new UnauthorizedException('Unauthorized');
     }
+
+    try {
+      const payload = await this.jwtservice.verifyAsync(token, {
+        secret: jwtConstant.secret,
+      });
+
+      request.user = payload;
+    } catch {
+      throw new UnauthorizedException('Unauthorized');
+    }
+
     return true;
-}
-// método para extrair o token do header
-private extractTokenFromHeader(request: Request):string | undefined {
-    // Bearer <token>
+  }
+
+  private extractTokenFromHeader(request: Request) {
     const [type,token]=request.headers['authorization']?.split(' ') ?? [];
+
     return type === 'Bearer' ? token : undefined;
+  }
 }
+
+@Injectable()
+export class GqlAuthGuard extends AuthGuard{
+    constructor(jwtservice: JwtService){
+        super(jwtservice)
+    }
+
+    getRequest(context:ExecutionContext){
+        const ctx = GqlExecutionContext.create(context)
+        return ctx.getContext().req
+    }
 }

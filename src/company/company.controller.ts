@@ -29,8 +29,8 @@ async updateRoleMember(@Param('companyId') companyId:string,@Body() data:updateM
 }
 
 
-@Delete('deleteCompany/:companyId')
-async deleteCompany(@Param('companyId') companyId:string,@Request() req){
+@Delete('delete/:companyId')
+async deleteCmpany(@Param('companyId') companyId:string,@Request() req){
     return this.service.deleteCompany(companyId,req.user.sub)
 }
 }

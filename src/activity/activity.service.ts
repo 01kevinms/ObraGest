@@ -126,4 +126,6 @@ export class ActivityService {
    },{}as Record<string, {stockActual:number,totalOut:number,averageDaily:number,daysRemaining:number | null}>) 
     return finalData
   }
+
+
 }

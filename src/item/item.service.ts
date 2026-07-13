@@ -1,7 +1,7 @@
 import { PrismaService } from '@/prisma/prisma.service';
 import { BadRequestException, ForbiddenException, Injectable } from '@nestjs/common';
-import { ItemDTO } from './types/dto';
-import { StockMovementSource } from '@prisma/client';
+import { ItemDTO, StockItem } from './types/dto';
+import { ItemCategory, StockMovementSource, StockMovementType } from '@prisma/client';
 import { generateSKU } from './types/generateSKU';
 
 @Injectable()
@@ -9,12 +9,50 @@ export class ItemService {
     constructor(private prisma:PrismaService){}
 
 
-async getItems(){
-return this.prisma.item.findMany({
-    include:{
-        stock:true
-    }
-})
+async getItems(companyId: string,q?:string) {
+  const items = await this.prisma.$queryRaw<
+ StockItem[]
+>`
+  SELECT
+    i.id,
+    i.name,
+    i.codigo,
+    i.category,
+    i.unit,
+    i.variant,
+    i.status,
+    COALESCE(
+      SUM(
+        CASE
+          WHEN s.type = 'IN' THEN s.quantity
+          ELSE -s.quantity
+        END
+      ),
+      0
+    )::integer AS "stockActual"
+  FROM "Item" i
+  LEFT JOIN "Stock" s
+    ON i.id = s."itemId"
+   AND s."companyId" = ${companyId}
+   WHERE (
+  i.name ILIKE ${`%${q}%`}
+  OR i.codigo ILIKE ${`%${q}%`}
+)
+  GROUP BY
+    i.id,
+    i.name,
+    i.codigo,
+    i.category,
+    i.unit,
+    i.variant,
+    i.status
+  ORDER BY i.name;
+`;
+
+  return {
+    items,
+  };
+
 }
 
 async createItems(data:ItemDTO,userId:string,companyId:string){
@@ -38,17 +76,16 @@ async createItems(data:ItemDTO,userId:string,companyId:string){
             unit:data.unit,
             codigo:codeSKU,
             company:{connect:{id:companyId}},
-            stock:{
-                create: data.stock.map(stock=>({
-                    origin:StockMovementSource.PURCHASE,
-                    quantity:stock.quantity,
-                    type:'IN',
-                    user:{connect:{id:userId}},
-                    company:{connect:{id:companyId}}
-                    
-                }
-                ))
-            },
+        }
+    })
+    await this.prisma.stock.create({
+        data:{
+            origin:StockMovementSource.PURCHASE,
+            quantity:data.stock.quantity,
+            type:StockMovementType.IN,
+            item:{connect:{id:item.id}},
+            user:{connect:{id:userId}},
+            company:{connect:{id:companyId}}
         }
     })
     return item
@@ -80,18 +117,7 @@ async updateItems(itemId:string,data:ItemDTO,userId:string,companyId:string){
                 }
             })
 
-        if(data.stock){
-            await this.prisma.stock.create({
-                data:{
-                    origin:data.stock[0].origin,
-                    quantity:data.stock[0].quantity,
-                    type:data.stock[0].type,
-                    userId,
-                    companyId,
-                    itemId
-                }
-            })
-        }
+       
     return itemUpdated
 }
 

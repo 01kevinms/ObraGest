@@ -1,0 +1,44 @@
+# ------------------------------------------------------
+# THIS FILE WAS AUTOMATICALLY GENERATED (DO NOT MODIFY)
+# ------------------------------------------------------
+
+type DashboardStats {
+  totalItems: Int!
+  stockValue: Float!
+  pendingRequests: Int!
+  approvedToday: Int!
+  lowStock: Int!
+}
+
+type RequestMovementChart {
+  month: String!
+  input: Float!
+  output: Float!
+}
+
+type TopConsumedItems {
+  name: String!
+  quantity: Float!
+  codigo: String!
+}
+
+type RequestRecents {
+  name: String!
+  description: String!
+  status: String!
+}
+
+type DashboardCharts {
+  requestMovements: [RequestMovementChart!]!
+  topConsumedItems: [TopConsumedItems!]!
+  requestRecents: [RequestRecents!]!
+}
+
+type Dashboard {
+  stats: DashboardStats!
+  charts: DashboardCharts!
+}
+
+type Query {
+  dashboard: Dashboard!
+}
